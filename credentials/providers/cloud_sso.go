@@ -216,6 +216,7 @@ func (provider *CloudSSOCredentialsProvider) GetCredentials() (cc *Credentials, 
 		AccessKeySecret: provider.sessionCredentials.AccessKeySecret,
 		SecurityToken:   provider.sessionCredentials.SecurityToken,
 		ProviderName:    provider.GetProviderName(),
+		CredentialPath:  credentialPathSourceParams + "," + credentialPathActionCloudSSO + "," + credentialPathTypeSTS,
 	}
 	return
 }

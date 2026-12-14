@@ -151,7 +151,7 @@ func TestNewOIDCCredentialsProvider(t *testing.T) {
 		WithRoleArn("roleArn").
 		Build()
 	assert.Nil(t, err)
-	got, err := p.oidcTokenValue()
+	got, _, err := p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, "env-token", got)
 
@@ -179,52 +179,52 @@ func TestOIDCTokenValue(t *testing.T) {
 	assert.Nil(t, err)
 
 	p := &OIDCCredentialsProvider{oidcToken: "explicit", oidcTokenFilePath: tokenFile}
-	got, err := p.oidcTokenValue()
+	got, _, err := p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, "explicit", got)
 
 	p = &OIDCCredentialsProvider{oidcTokenFilePath: tokenFile}
-	got, err = p.oidcTokenValue()
+	got, _, err = p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, string(body), got)
 
 	p = &OIDCCredentialsProvider{oidcTokenFilePath: "/path/to/invalid/oidc.token"}
-	_, err = p.oidcTokenValue()
+	_, _, err = p.oidcTokenValue()
 	assert.NotNil(t, err)
 
 	os.Setenv("ALIBABA_CLOUD_OIDC_TOKEN", "env-token")
 	os.Setenv("ALIBABA_CLOUD_OIDC_TOKEN_FILE", tokenFile)
 	p = &OIDCCredentialsProvider{oidcToken: "explicit", oidcTokenFilePath: "/path/to/invalid/oidc.token"}
-	got, err = p.oidcTokenValue()
+	got, _, err = p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, "explicit", got)
 
 	p = &OIDCCredentialsProvider{oidcTokenFilePath: tokenFile}
-	got, err = p.oidcTokenValue()
+	got, _, err = p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, "env-token", got)
 
 	p = &OIDCCredentialsProvider{oidcTokenFilePath: "/path/to/invalid/oidc.token"}
-	got, err = p.oidcTokenValue()
+	got, _, err = p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, "env-token", got)
 
 	p = &OIDCCredentialsProvider{}
-	got, err = p.oidcTokenValue()
+	got, _, err = p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, "env-token", got)
 
 	os.Unsetenv("ALIBABA_CLOUD_OIDC_TOKEN")
-	got, err = p.oidcTokenValue()
+	got, _, err = p.oidcTokenValue()
 	assert.Nil(t, err)
 	assert.Equal(t, string(body), got)
 
 	os.Setenv("ALIBABA_CLOUD_OIDC_TOKEN_FILE", "/path/to/invalid/oidc.token")
-	_, err = p.oidcTokenValue()
+	_, _, err = p.oidcTokenValue()
 	assert.NotNil(t, err)
 
 	os.Unsetenv("ALIBABA_CLOUD_OIDC_TOKEN_FILE")
-	_, err = p.oidcTokenValue()
+	_, _, err = p.oidcTokenValue()
 	assert.EqualError(t, err, "the OIDCTokenFilePath is empty")
 }
 

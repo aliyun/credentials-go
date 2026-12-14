@@ -153,7 +153,7 @@ func TestProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 	assert.True(t, ok)
 	cc, err := akcp.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "foo", AccessKeySecret: "bar", SecurityToken: "", ProviderName: "static_ak"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "foo", AccessKeySecret: "bar", SecurityToken: "", ProviderName: "static_ak", CredentialPath: "p,a"}, cc)
 
 	// ecs_ram_role without rolename
 	provider, err = NewProfileCredentialsProviderBuilder().WithProfileName("noecs").Build()
@@ -251,12 +251,12 @@ func TestProfileCredentialsProviderGetCredentials(t *testing.T) {
 	assert.Nil(t, err)
 	cc, err := provider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "foo", AccessKeySecret: "bar", SecurityToken: "", ProviderName: "profile/static_ak"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "foo", AccessKeySecret: "bar", SecurityToken: "", ProviderName: "profile/static_ak", CredentialPath: "s,a"}, cc)
 
 	// get credentials again
 	cc, err = provider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "foo", AccessKeySecret: "bar", SecurityToken: "", ProviderName: "profile/static_ak"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "foo", AccessKeySecret: "bar", SecurityToken: "", ProviderName: "profile/static_ak", CredentialPath: "s,a"}, cc)
 
 	httpDo = func(req *httputil.Request) (res *httputil.Response, err error) {
 		res = &httputil.Response{
