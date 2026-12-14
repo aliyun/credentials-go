@@ -171,10 +171,20 @@ func (provider *CLIProfileCredentialsProvider) getCredentialsProvider(conf *conf
 			WithSecurityToken(p.SecurityToken).
 			Build()
 	case "RamRoleArn":
-		previousProvider, err1 := NewStaticAKCredentialsProviderBuilder().
-			WithAccessKeyId(p.AccessKeyID).
-			WithAccessKeySecret(p.AccessKeySecret).
-			Build()
+		var previousProvider CredentialsProvider
+		var err1 error
+		if p.SecurityToken != "" {
+			previousProvider, err1 = NewStaticSTSCredentialsProviderBuilder().
+				WithAccessKeyId(p.AccessKeyID).
+				WithAccessKeySecret(p.AccessKeySecret).
+				WithSecurityToken(p.SecurityToken).
+				Build()
+		} else {
+			previousProvider, err1 = NewStaticAKCredentialsProviderBuilder().
+				WithAccessKeyId(p.AccessKeyID).
+				WithAccessKeySecret(p.AccessKeySecret).
+				Build()
+		}
 		if err1 != nil {
 			return nil, err1
 		}
@@ -314,6 +324,7 @@ func (provider *CLIProfileCredentialsProvider) GetCredentials() (cc *Credentials
 		AccessKeySecret: innerCC.AccessKeySecret,
 		SecurityToken:   innerCC.SecurityToken,
 		ProviderName:    fmt.Sprintf("%s/%s", provider.GetProviderName(), providerName),
+		CredentialPath:  credentialPathFromProfile(innerCC.CredentialPath, credentialPathSourceCLI, innerCC.SecurityToken),
 	}
 
 	return

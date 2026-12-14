@@ -132,11 +132,11 @@ func TestDefaultCredentialsProvider_GetCredentials(t *testing.T) {
 	assert.Len(t, provider.providerChain, 3)
 	cc, err := provider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "aksecret", SecurityToken: "", ProviderName: "default/env"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "aksecret", SecurityToken: "", ProviderName: "default/env", CredentialPath: "e,a"}, cc)
 	// get again
 	cc, err = provider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "aksecret", SecurityToken: "", ProviderName: "default/env"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "aksecret", SecurityToken: "", ProviderName: "default/env", CredentialPath: "e,a"}, cc)
 
 	getHomePath = func() string {
 		wd, _ := os.Getwd()
@@ -155,7 +155,7 @@ func TestDefaultCredentialsProvider_GetCredentials(t *testing.T) {
 	provider = NewDefaultCredentialsProvider()
 	cc, err = provider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "aksecret", SecurityToken: "ststoken", ProviderName: "default/cli_profile/ram_role_arn/ram_role_arn/static_ak"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "aksecret", SecurityToken: "ststoken", ProviderName: "default/cli_profile/ram_role_arn/ram_role_arn/static_ak", CredentialPath: "c,a,r,t,r,t"}, cc)
 
 	provider.lastUsedProvider = new(testProvider)
 	cc, err = provider.GetCredentials()

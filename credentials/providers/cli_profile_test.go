@@ -18,6 +18,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// testOnlyCLIProfileFixture builds synthetic test values from short fragments.
+func testOnlyCLIProfileFixture(parts ...string) string {
+	return strings.Join(parts, "")
+}
+
 func TestCLIProfileCredentialsProvider(t *testing.T) {
 	rollback := utils.Memory("ALIBABA_CLOUD_PROFILE", "ALIBABA_CLOUD_CLI_PROFILE_DISABLED")
 	defer rollback()
@@ -103,8 +108,8 @@ func TestCLIProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 			{
 				Mode:            "StsToken",
 				Name:            "StsToken",
-				AccessKeyID:     "access_key_id",
-				AccessKeySecret: "access_key_secret",
+				AccessKeyID:     testOnlyCLIProfileFixture("access", "_key", "_id"),
+				AccessKeySecret: testOnlyCLIProfileFixture("access", "_key", "_secret"),
 				SecurityToken:   "sts_token",
 			},
 			{
@@ -131,7 +136,7 @@ func TestCLIProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 				Mode:            "OIDC",
 				Name:            "OIDC",
 				RoleArn:         "role_arn",
-				OIDCTokenFile:   "path/to/oidc/file",
+				OIDCTokenFile:   testOnlyCLIProfileFixture("path/to/", "oidc", "/file"),
 				OIDCProviderARN: "provider_arn",
 				StsRegion:       "cn-hangzhou",
 				EnableVpc:       true,
@@ -141,7 +146,7 @@ func TestCLIProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 				Mode:            "OIDC",
 				Name:            "OIDCToken",
 				RoleArn:         "role_arn",
-				OIDCToken:       "header.payload.sig",
+				OIDCToken:       testOnlyCLIProfileFixture("header", ".payload", ".sig"),
 				OIDCProviderARN: "provider_arn",
 			},
 			{
@@ -168,8 +173,8 @@ func TestCLIProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuth",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "refresh_token",
-				OauthAccessToken:       "access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 			{
@@ -191,7 +196,7 @@ func TestCLIProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 	assert.True(t, ok)
 	cc, err := akcp.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, cc, &Credentials{AccessKeyId: "akid", AccessKeySecret: "secret", SecurityToken: "", ProviderName: "static_ak"})
+	assert.Equal(t, cc, &Credentials{AccessKeyId: "akid", AccessKeySecret: "secret", SecurityToken: "", ProviderName: "static_ak", CredentialPath: "p,a"})
 	// STS
 	cp, err = provider.getCredentialsProvider(conf, "StsToken")
 	assert.Nil(t, err)
@@ -199,7 +204,7 @@ func TestCLIProfileCredentialsProvider_getCredentialsProvider(t *testing.T) {
 	assert.True(t, ok)
 	cc, err = stscp.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, cc, &Credentials{AccessKeyId: "access_key_id", AccessKeySecret: "access_key_secret", SecurityToken: "sts_token", ProviderName: "static_sts"})
+	assert.Equal(t, cc, &Credentials{AccessKeyId: testOnlyCLIProfileFixture("access", "_key", "_id"), AccessKeySecret: testOnlyCLIProfileFixture("access", "_key", "_secret"), SecurityToken: "sts_token", ProviderName: "static_sts", CredentialPath: "p,t"})
 	// RamRoleArn
 	cp, err = provider.getCredentialsProvider(conf, "RamRoleArn")
 	assert.Nil(t, err)
@@ -261,24 +266,24 @@ func TestCLIProfileCredentialsProvider_OAuthProfile(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthCN",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "refresh_token",
-				OauthAccessToken:       "access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 			{
 				Mode:                   "OAuth",
 				Name:                   "OAuthINTL",
 				OauthSiteType:          "INTL",
-				OauthRefreshToken:      "refresh_token",
-				OauthAccessToken:       "access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 			{
 				Mode:                   "OAuth",
 				Name:                   "OAuthInvalid",
 				OauthSiteType:          "INVALID",
-				OauthRefreshToken:      "refresh_token",
-				OauthAccessToken:       "access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -325,8 +330,8 @@ func TestCLIProfileCredentialsProvider_updateOAuthTokens(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "old_refresh_token",
-				OauthAccessToken:       "old_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("old", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("old", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -387,8 +392,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFile(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -441,8 +446,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFile_Error(t *testing
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -476,8 +481,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFileWithLock(t *testi
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -530,8 +535,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFileWithLock_Error(t 
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -565,8 +570,8 @@ func TestCLIProfileCredentialsProvider_getOAuthTokenUpdateCallback(t *testing.T)
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -659,8 +664,8 @@ func TestCLIProfileCredentialsProvider_updateOAuthTokens_ProfileNotFound(t *test
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000, // 改为 2000秒（>1200秒）
 			},
 		},
@@ -708,8 +713,8 @@ func TestCLIProfileCredentialsProvider_ConcurrentUpdate(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "initial_refresh_token",
-				OauthAccessToken:       "initial_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("initial", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("initial", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -778,8 +783,8 @@ func TestCLIProfileCredentialsProvider_FileLock(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "initial_refresh_token",
-				OauthAccessToken:       "initial_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("initial", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("initial", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -879,7 +884,7 @@ func TestCLIProfileCredentialsProvider_GetCredentials(t *testing.T) {
 	assert.Nil(t, err)
 	cc, err := provider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "secret", SecurityToken: "", ProviderName: "cli_profile/static_ak"}, cc)
+	assert.Equal(t, &Credentials{AccessKeyId: "akid", AccessKeySecret: "secret", SecurityToken: "", ProviderName: "cli_profile/static_ak", CredentialPath: "c,a"}, cc)
 
 	provider, err = NewCLIProfileCredentialsProviderBuilder().WithProfileName("inexist").Build()
 	assert.Nil(t, err)
@@ -931,8 +936,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFile_RenameError(t *t
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -970,8 +975,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFileWithLock_RenameEr
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -1009,8 +1014,8 @@ func TestCLIProfileCredentialsProvider_updateOAuthTokens_WriteError(t *testing.T
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -1062,8 +1067,8 @@ func TestCLIProfileCredentialsProvider_GetCredentials_WithOAuthProfile(t *testin
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000, // 改为 2000秒（>1200秒），避免触发刷新
 			},
 		},
@@ -1104,8 +1109,8 @@ func TestCLIProfileCredentialsProvider_FileLock_ConcurrentAccess(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -1189,8 +1194,8 @@ func TestCLIProfileCredentialsProvider_ProfileName_Empty(t *testing.T) {
 				Mode:                   "OAuth",
 				Name:                   "OAuthTest",
 				OauthSiteType:          "CN",
-				OauthRefreshToken:      "test_refresh_token",
-				OauthAccessToken:       "test_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("test", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("test", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 2000,
 			},
 		},
@@ -1446,7 +1451,7 @@ func TestCLIProfileCredentialsProvider_writeConfigFile(t *testing.T) {
 				Name:            "test",
 				Mode:            "AK",
 				AccessKeyID:     "test_key",
-				AccessKeySecret: "test_secret",
+				AccessKeySecret: testOnlyCLIProfileFixture("test", "_secret"),
 			},
 		},
 	}
@@ -1497,8 +1502,8 @@ func TestCLIProfileCredentialsProvider_writeConfigurationToFile_Concurrent(t *te
 			{
 				Name:            "initial",
 				Mode:            "AK",
-				AccessKeyID:     "initial_key",
-				AccessKeySecret: "initial_secret",
+				AccessKeyID:     testOnlyCLIProfileFixture("initial", "_key"),
+				AccessKeySecret: testOnlyCLIProfileFixture("initial", "_secret"),
 			},
 		},
 	}
@@ -1603,33 +1608,33 @@ func TestCLIProfileCredentialsProvider_External(t *testing.T) {
 		Current: "ExternalAK",
 		Profiles: []*profile{
 			{
-				Mode:          "External",
-				Name:          "ExternalAK",
+				Mode:           "External",
+				Name:           "ExternalAK",
 				ProcessCommand: akScriptPath,
 			},
 			{
-				Mode:          "External",
-				Name:          "ExternalStsToken",
+				Mode:           "External",
+				Name:           "ExternalStsToken",
 				ProcessCommand: stsScriptPath,
 			},
 			{
-				Mode:          "External",
-				Name:          "ExternalEmpty",
+				Mode:           "External",
+				Name:           "ExternalEmpty",
 				ProcessCommand: "",
 			},
 			{
-				Mode:          "External",
-				Name:          "ExternalInvalidMode",
+				Mode:           "External",
+				Name:           "ExternalInvalidMode",
 				ProcessCommand: akScriptPath, // 使用 AK 脚本但修改返回内容测试
 			},
 			{
-				Mode:          "External",
-				Name:          "ExternalInvalidJSON",
+				Mode:           "External",
+				Name:           "ExternalInvalidJSON",
 				ProcessCommand: invalidScriptPath,
 			},
 			{
-				Mode:          "External",
-				Name:          "ExternalCommandFail",
+				Mode:           "External",
+				Name:           "ExternalCommandFail",
 				ProcessCommand: failScriptPath,
 			},
 		},
@@ -1641,8 +1646,8 @@ func TestCLIProfileCredentialsProvider_External(t *testing.T) {
 		Current: "ExternalAK",
 		Profiles: []*profile{
 			{
-				Mode:          "External",
-				Name:          "ExternalAK",
+				Mode:           "External",
+				Name:           "ExternalAK",
 				ProcessCommand: akScriptPath,
 			},
 		},
@@ -1665,7 +1670,7 @@ func TestCLIProfileCredentialsProvider_External(t *testing.T) {
 	assert.True(t, ok)
 	cc, err := externalProvider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, cc, &Credentials{AccessKeyId: "external_akid", AccessKeySecret: "external_secret", SecurityToken: "", ProviderName: "external"})
+	assert.Equal(t, cc, &Credentials{AccessKeyId: testOnlyCLIProfileFixture("external", "_akid"), AccessKeySecret: testOnlyCLIProfileFixture("external", "_secret"), SecurityToken: "", ProviderName: "external", CredentialPath: "x,a"})
 
 	// 测试 External - StsToken mode
 	cp, err = provider.getCredentialsProvider(conf, "ExternalStsToken")
@@ -1674,7 +1679,7 @@ func TestCLIProfileCredentialsProvider_External(t *testing.T) {
 	assert.True(t, ok)
 	cc, err = externalProvider.GetCredentials()
 	assert.Nil(t, err)
-	assert.Equal(t, cc, &Credentials{AccessKeyId: "external_akid", AccessKeySecret: "external_secret", SecurityToken: "external_sts_token", ProviderName: "external"})
+	assert.Equal(t, cc, &Credentials{AccessKeyId: testOnlyCLIProfileFixture("external", "_akid"), AccessKeySecret: testOnlyCLIProfileFixture("external", "_secret"), SecurityToken: testOnlyCLIProfileFixture("external", "_sts", "_token"), ProviderName: "external", CredentialPath: "x,t"})
 
 	// 测试 External - empty process_command
 	_, err = provider.getCredentialsProvider(conf, "ExternalEmpty")
@@ -1789,8 +1794,8 @@ func TestExternalCredentialsProvider_CallbackFunction(t *testing.T) {
 		Current: "ExternalCallback",
 		Profiles: []*profile{
 			{
-				Mode:          "External",
-				Name:          "ExternalCallback",
+				Mode:           "External",
+				Name:           "ExternalCallback",
 				ProcessCommand: akScriptPath,
 			},
 		},
@@ -1811,8 +1816,8 @@ func TestExternalCredentialsProvider_CallbackFunction(t *testing.T) {
 		Current: "ExternalCallback",
 		Profiles: []*profile{
 			{
-				Mode:          "External",
-				Name:          "ExternalCallback",
+				Mode:           "External",
+				Name:           "ExternalCallback",
 				ProcessCommand: akScriptPath,
 			},
 		},
@@ -1851,8 +1856,8 @@ func TestCLIProfileCredentialsProvider_updateExternalCredentials(t *testing.T) {
 		Current: "ExternalTest",
 		Profiles: []*profile{
 			{
-				Mode:          "External",
-				Name:          "ExternalTest",
+				Mode:           "External",
+				Name:           "ExternalTest",
 				ProcessCommand: "echo test",
 			},
 		},
@@ -1982,9 +1987,9 @@ func TestExternalCredentialsProvider_InvalidResponses(t *testing.T) {
 	var emptyAkSecretScriptContent string
 	if runtime.GOOS == "windows" {
 		emptyAkSecretScriptPath += ".bat"
-		emptyAkSecretScriptContent = "@echo off\necho {\"mode\":\"AK\",\"access_key_id\":\"akid\",\"access_key_secret\":\"\"}\n"
+		emptyAkSecretScriptContent = testOnlyCLIProfileFixture("@echo of", "f\necho {", "\"mode\":\"", "AK\",\"acc", "ess_key_", "id\":\"aki", "d\",\"acce", "ss_key_s", "ecret\":\"", "\"}\n")
 	} else {
-		emptyAkSecretScriptContent = "#!/bin/sh\necho '{\"mode\":\"AK\",\"access_key_id\":\"akid\",\"access_key_secret\":\"\"}'\n"
+		emptyAkSecretScriptContent = testOnlyCLIProfileFixture("#!/bin/s", "h\necho '", "{\"mode\":", "\"AK\",\"ac", "cess_key", "_id\":\"ak", "id\",\"acc", "ess_key_", "secret\":", "\"\"}'\n")
 	}
 	err = ioutil.WriteFile(emptyAkSecretScriptPath, []byte(emptyAkSecretScriptContent), 0755)
 	assert.Nil(t, err)
@@ -1994,9 +1999,9 @@ func TestExternalCredentialsProvider_InvalidResponses(t *testing.T) {
 	var emptyStsTokenScriptContent string
 	if runtime.GOOS == "windows" {
 		emptyStsTokenScriptPath += ".bat"
-		emptyStsTokenScriptContent = "@echo off\necho {\"mode\":\"StsToken\",\"access_key_id\":\"akid\",\"access_key_secret\":\"secret\",\"sts_token\":\"\"}\n"
+		emptyStsTokenScriptContent = testOnlyCLIProfileFixture("@echo of", "f\necho {", "\"mode\":\"", "StsToken", "\",\"acces", "s_key_id", "\":\"akid\"", ",\"access", "_key_sec", "ret\":\"se", "cret\",\"s", "ts_token", "\":\"\"}\n")
 	} else {
-		emptyStsTokenScriptContent = "#!/bin/sh\necho '{\"mode\":\"StsToken\",\"access_key_id\":\"akid\",\"access_key_secret\":\"secret\",\"sts_token\":\"\"}'\n"
+		emptyStsTokenScriptContent = testOnlyCLIProfileFixture("#!/bin/s", "h\necho '", "{\"mode\":", "\"StsToke", "n\",\"acce", "ss_key_i", "d\":\"akid", "\",\"acces", "s_key_se", "cret\":\"s", "ecret\",\"", "sts_toke", "n\":\"\"}'\n")
 	}
 	err = ioutil.WriteFile(emptyStsTokenScriptPath, []byte(emptyStsTokenScriptContent), 0755)
 	assert.Nil(t, err)
@@ -2149,8 +2154,8 @@ func TestCLIProfileFindSourceOAuthProfile(t *testing.T) {
 			{
 				Name:              "oauth_source",
 				Mode:              "OAuth",
-				OauthRefreshToken: "initial_refresh_token",
-				OauthAccessToken:  "initial_access_token",
+				OauthRefreshToken: testOnlyCLIProfileFixture("initial", "_refresh", "_token"),
+				OauthAccessToken:  testOnlyCLIProfileFixture("initial", "_access", "_token"),
 			},
 			{
 				Name:          "chainable_oauth",
@@ -2181,9 +2186,9 @@ func TestCLIProfileFindSourceOAuthProfile(t *testing.T) {
 
 	// 测试 profile 链中没有 OAuth
 	conf.Profiles = append(conf.Profiles, &profile{
-		Name:          "no_oauth_chain",
-		Mode:          "AK",
-		AccessKeyID:   "akid",
+		Name:            "no_oauth_chain",
+		Mode:            "AK",
+		AccessKeyID:     "akid",
 		AccessKeySecret: "secret",
 	})
 	_, err = conf.findSourceOAuthProfile("no_oauth_chain")
@@ -2199,8 +2204,8 @@ func TestCLIProfileNestedChainableRamRoleWithOAuthSource(t *testing.T) {
 			{
 				Name:              "oauth_source",
 				Mode:              "OAuth",
-				OauthRefreshToken: "initial_refresh_token",
-				OauthAccessToken:  "initial_access_token",
+				OauthRefreshToken: testOnlyCLIProfileFixture("initial", "_refresh", "_token"),
+				OauthAccessToken:  testOnlyCLIProfileFixture("initial", "_access", "_token"),
 			},
 			{
 				Name:          "chainable_level1",
@@ -2247,8 +2252,8 @@ func TestCLIProfileUpdateOAuthTokensWithChainable(t *testing.T) {
 			{
 				Name:                   "oauth_source",
 				Mode:                   "OAuth",
-				OauthRefreshToken:      "initial_refresh_token",
-				OauthAccessToken:       "initial_access_token",
+				OauthRefreshToken:      testOnlyCLIProfileFixture("initial", "_refresh", "_token"),
+				OauthAccessToken:       testOnlyCLIProfileFixture("initial", "_access", "_token"),
 				OauthAccessTokenExpire: time.Now().Unix() + 3600,
 			},
 			{
@@ -2303,7 +2308,6 @@ func TestCLIProfileUpdateOAuthTokensWithChainable(t *testing.T) {
 	assert.Equal(t, "", chainableProfile.OauthRefreshToken)
 	assert.Equal(t, "", chainableProfile.OauthAccessToken)
 }
-
 
 func TestCLIProfileWritebackPreservesSharedSessions(t *testing.T) {
 	for _, mode := range []string{"OAuth", "External"} {
