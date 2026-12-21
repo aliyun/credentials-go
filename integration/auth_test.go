@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestOidc(t *testing.T) {
+func TestOIDCAndAssumeRole(t *testing.T) {
 	requireOIDCIntegration(t)
 
 	config := &credentials.Config{
@@ -27,11 +27,36 @@ func TestOidc(t *testing.T) {
 	c, err := cred.GetCredential()
 	require.NoError(t, err)
 	require.NotNil(t, c)
-	assert.NotEmpty(t, tea.StringValue(c.AccessKeyId))
-	assert.NotEmpty(t, tea.StringValue(c.AccessKeySecret))
-	assert.NotEmpty(t, tea.StringValue(c.SecurityToken))
-	assert.Equal(t, "oidc_role_arn", *c.Type)
-	assert.Equal(t, "oidc_role_arn", *c.ProviderName)
+	require.NotEmpty(t, tea.StringValue(c.AccessKeyId))
+	require.NotEmpty(t, tea.StringValue(c.AccessKeySecret))
+	require.NotEmpty(t, tea.StringValue(c.SecurityToken))
+	require.Equal(t, "oidc_role_arn", *c.Type)
+	require.Equal(t, "oidc_role_arn", *c.ProviderName)
+
+	target := os.Getenv("SDK_CI_TARGET_ROLE_ARN")
+	require.NotEmpty(t, target)
+	require.NotEqual(t, os.Getenv("ALIBABA_CLOUD_ROLE_ARN"), target)
+	chained, err := credentials.NewCredential(&credentials.Config{
+		Type:                  tea.String("ram_role_arn"),
+		AccessKeyId:           c.AccessKeyId,
+		AccessKeySecret:       c.AccessKeySecret,
+		SecurityToken:         c.SecurityToken,
+		RoleArn:               tea.String(target),
+		RoleSessionName:       tea.String(os.Getenv("ALIBABA_CLOUD_ROLE_SESSION_NAME") + "-chain"),
+		RoleSessionExpiration: tea.Int(900),
+		ExternalId:            tea.String("for-test"),
+	})
+	require.NoError(t, err)
+	session, err := chained.GetCredential()
+	require.NoError(t, err)
+	require.NotNil(t, session)
+	require.Equal(t, "ram_role_arn", tea.StringValue(session.Type))
+	require.NotEmpty(t, tea.StringValue(session.AccessKeyId))
+	require.NotEmpty(t, tea.StringValue(session.AccessKeySecret))
+	require.NotEmpty(t, tea.StringValue(session.SecurityToken))
+	// Never include session material in assertion messages.
+	require.True(t, tea.StringValue(session.AccessKeyId) != tea.StringValue(c.AccessKeyId))
+	require.True(t, tea.StringValue(session.SecurityToken) != tea.StringValue(c.SecurityToken))
 }
 
 func TestDefaultProvider(t *testing.T) {
