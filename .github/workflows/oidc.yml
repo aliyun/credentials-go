@@ -2,16 +2,14 @@ name: STS integration
 
 on:
   push:
-    branches:
-      - master
-      - codex/ci-oidc-integration
+    branches: ['**']
 
 permissions: {}
 
 jobs:
   oidc:
     name: OIDC and AssumeRole
-    if: github.repository == 'aliyun/credentials-go'
+    if: github.repository == 'aliyun/credentials-go' && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
