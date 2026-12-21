@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
 
@@ -32,39 +31,14 @@ jobs:
     - name: Test
       run: go test -race -coverprofile=coverage.txt -covermode=atomic ./credentials/...
 
+    - name: Test offline credential flows
+      run: go test ./integration/...
+
     - name: Upload coverage infomartion
       uses: codecov/codecov-action@v4
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
 
-    - name: Setup OIDC
-      run: npm install @actions/core@1.6.0 @actions/http-client
-
-    - name: Get Id Token
-      uses: actions/github-script@v7
-      id: idtoken
-      with:
-        script: |
-          const coreDemo = require('@actions/core');
-          const idToken = await coreDemo.getIDToken('sts.aliyuncs.com');
-          const fsx = require('fs/promises');
-          await fsx.writeFile('/tmp/oidc_token', idToken);
-
-    - name: Integration Test
-      run: go test -v -timeout 120s ./integration/...
-      if: env.SUB_ALICLOUD_ACCESS_KEY != ''
-      env:
-        # for RAM role ARN
-        SUB_ALICLOUD_ACCESS_KEY: ${{ secrets.SUB_ALICLOUD_ACCESS_KEY }}
-        SUB_ALICLOUD_SECRET_KEY: ${{ secrets.SUB_ALICLOUD_SECRET_KEY }}
-        ALICLOUD_ROLE_ARN: ${{ secrets.ALICLOUD_ROLE_ARN }}
-        ALICLOUD_ROLE_SESSION_NAME: ${{ secrets.ALICLOUD_ROLE_SESSION_NAME }}
-        ALICLOUD_ROLE_SESSION_EXPIRATION: ${{ secrets.ALICLOUD_ROLE_SESSION_EXPIRATION }}
-        # for OIDC
-        ALIBABA_CLOUD_OIDC_PROVIDER_ARN: ${{ secrets.OIDC_PROVIDER_ARN }}
-        ALIBABA_CLOUD_OIDC_TOKEN_FILE: "/tmp/oidc_token"
-        ALIBABA_CLOUD_ROLE_ARN: ${{ secrets.OIDC_ROLE_ARN }}
-  
   build-win:
     runs-on: windows-2025
     strategy:
@@ -90,30 +64,44 @@ jobs:
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
 
-    - name: Setup OIDC
-      run: npm install @actions/core@1.6.0 @actions/http-client
-
-    - name: Get Id Token
-      uses: actions/github-script@v7
-      id: idtoken
-      with:
-        script: |
-          const coreDemo = require('@actions/core');
-          const idToken = await coreDemo.getIDToken('sts.aliyuncs.com');
-          const fsx = require('fs/promises');
-          await fsx.writeFile('D:\\oidc_token', idToken);
-
-    - name: Integration Test
-      run: go test -v -timeout 120s ./integration/...
-      if: env.SUB_ALICLOUD_ACCESS_KEY != ''
-      env:
-        # for RAM role ARN
-        SUB_ALICLOUD_ACCESS_KEY: ${{ secrets.SUB_ALICLOUD_ACCESS_KEY }}
-        SUB_ALICLOUD_SECRET_KEY: ${{ secrets.SUB_ALICLOUD_SECRET_KEY }}
-        ALICLOUD_ROLE_ARN: ${{ secrets.ALICLOUD_ROLE_ARN }}
-        ALICLOUD_ROLE_SESSION_NAME: ${{ secrets.ALICLOUD_ROLE_SESSION_NAME }}
-        ALICLOUD_ROLE_SESSION_EXPIRATION: ${{ secrets.ALICLOUD_ROLE_SESSION_EXPIRATION }}
-        # for OIDC
-        ALIBABA_CLOUD_OIDC_PROVIDER_ARN: ${{ secrets.OIDC_PROVIDER_ARN }}
-        ALIBABA_CLOUD_OIDC_TOKEN_FILE: "D:\\oidc_token"
-        ALIBABA_CLOUD_ROLE_ARN: ${{ secrets.OIDC_ROLE_ARN }}
+  oidc:
+    name: OIDC integration
+    if: github.repository == 'aliyun/credentials-go' && github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ALIBABA_CLOUD_OIDC_PROVIDER_ARN: ${{ vars.SDK_CI_OIDC_PROVIDER_ARN }}
+      ALIBABA_CLOUD_ROLE_ARN: ${{ vars.SDK_CI_ROLE_ARN }}
+      ALIBABA_CLOUD_ROLE_SESSION_NAME: sdk-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - run: go mod download
+      - name: Check role configuration
+        run: |
+          test -n "$ALIBABA_CLOUD_OIDC_PROVIDER_ARN"
+          test -n "$ALIBABA_CLOUD_ROLE_ARN"
+      - name: Request a GitHub ID token
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const path = require('node:path');
+            const token = await core.getIDToken('sts.aliyuncs.com');
+            const file = path.join(process.env.RUNNER_TEMP, 'sdk-oidc-token');
+            await fs.writeFile(file, token, { mode: 0o600, flag: 'wx' });
+      - name: Test the SDK OIDC provider
+        env:
+          ALIBABA_CLOUD_OIDC_TOKEN_FILE: ${{ runner.temp }}/sdk-oidc-token
+          SDK_OIDC_INTEGRATION: '1'
+        run: go test -count=1 -timeout 120s ./integration/...
+      - name: Remove temporary token
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sdk-oidc-token"
