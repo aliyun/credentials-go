@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"io/ioutil"
 	"os"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRAMRoleARNWithInvalidProxy(t *testing.T) {
@@ -30,11 +32,17 @@ func TestRAMRoleARNWithInvalidProxy(t *testing.T) {
 }
 
 func TestOIDCWithInvalidProxy(t *testing.T) {
+	token, err := ioutil.TempFile("", "oidc-proxy-*")
+	require.NoError(t, err)
+	defer os.Remove(token.Name())
+	_, err = token.WriteString("fixture")
+	require.NoError(t, token.Close())
+	require.NoError(t, err)
 	config := &credentials.Config{
 		Type:              tea.String("oidc_role_arn"),
-		RoleArn:           tea.String(os.Getenv("ALIBABA_CLOUD_ROLE_ARN")),
-		OIDCProviderArn:   tea.String(os.Getenv("ALIBABA_CLOUD_OIDC_PROVIDER_ARN")),
-		OIDCTokenFilePath: tea.String(os.Getenv("ALIBABA_CLOUD_OIDC_TOKEN_FILE")),
+		RoleArn:           tea.String("acs:ram::123:role/test"),
+		OIDCProviderArn:   tea.String("acs:ram::123:oidc-provider/test"),
+		OIDCTokenFilePath: tea.String(token.Name()),
 		RoleSessionName:   tea.String("credentials-go-test"),
 		Proxy:             tea.String("https://localhost:3600/"),
 	}

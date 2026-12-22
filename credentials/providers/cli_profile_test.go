@@ -1087,11 +1087,15 @@ func TestCLIProfileCredentialsProvider_GetCredentials_WithOAuthProfile(t *testin
 		Build()
 	assert.Nil(t, err)
 
-	// 测试获取凭据（会失败，因为没有真实的OAuth服务）
+	// Exercise an OAuth rejection without depending on external DNS or the live service.
+	original := httpDo
+	defer func() { httpDo = original }()
+	httpDo = func(req *httputil.Request) (*httputil.Response, error) {
+		assert.Equal(t, "/v1/exchange", req.Path)
+		return &httputil.Response{StatusCode: 401, Body: []byte("unauthorized")}, nil
+	}
 	_, err = provider.GetCredentials()
-	assert.NotNil(t, err)
-	// 应该包含OAuth相关的错误信息
-	assert.Contains(t, err.Error(), "OAuth")
+	assert.EqualError(t, err, "get session token from OAuth failed: unauthorized")
 }
 
 func TestCLIProfileCredentialsProvider_FileLock_ConcurrentAccess(t *testing.T) {
